@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080d17">
+<title>VAULT — 3D Card Inventory</title>
+<script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+<script async src="https://docs.opencv.org/4.10.0/opencv.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#080d17;--panel:#101a2a;--panel2:#142238;--line:#24344a;--muted:#91a2b9;--blue:#2588ff;--cyan:#63c7ff;--white:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#17345a 0%,#080d17 48%);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+button,input{font:inherit}button{cursor:pointer}.app{max-width:1120px;margin:auto;padding:24px 20px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:10px 0 34px}
+.brand{display:flex;align-items:center;gap:13px}.logo{height:48px;width:48px;border:1px solid #267bd0;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#132c4a,#0b1423);color:var(--cyan);font-size:25px;box-shadow:0 0 30px #167de022}
+h1{font-size:25px;letter-spacing:4px;margin:0;font-weight:850}.tag{font-size:10px;letter-spacing:2px;color:var(--muted);margin-top:4px}
+.primary{border:0;border-radius:12px;padding:12px 17px;background:linear-gradient(135deg,#1685ff,#2463d9);color:white;font-weight:700;box-shadow:0 8px 22px #1475e52b}
+.secondary{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:#152238;color:#dce9f8;font-weight:600}
+.hero{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-bottom:24px}
+.hero-card,.stat{background:linear-gradient(145deg,#12233a,#0e1726);border:1px solid #20344d;border-radius:19px;padding:23px}
+.eyebrow{font-size:11px;letter-spacing:1.7px;color:var(--muted);font-weight:750}.hero h2{font-size:30px;margin:10px 0 8px}.hero p{margin:0;color:#a7b7cb;line-height:1.5;max-width:490px}
+.stat{display:flex;flex-direction:column;justify-content:center}.stat strong{font-size:36px;margin-top:9px}.stat span:last-child{color:var(--muted);font-size:13px;margin-top:4px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:30px 0 15px}.section-head h2{font-size:19px;margin:0}.sub{font-size:12px;color:var(--muted);margin-top:5px}
+.tools{display:flex;gap:10px;align-items:center}.search{width:min(260px,42vw);background:#0d1726;border:1px solid var(--line);border-radius:11px;padding:11px 13px;color:white;outline:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:15px}
+.card{background:linear-gradient(155deg,#142238,#0e1726);border:1px solid #23354d;border-radius:17px;padding:11px;min-width:0;transition:.18s}.card:hover{transform:translateY(-2px);border-color:#3479b8}
+.thumb{height:225px;border-radius:12px;background:radial-gradient(ellipse,#1b3554,#0b1422 70%);overflow:hidden;display:grid;place-items:center;position:relative}
+model-viewer{width:100%;height:100%;background:transparent;--poster-color:transparent}
+.fallback{color:#6484a8;text-align:center;font-size:12px;padding:18px}.fallback b{display:block;font-size:38px;margin-bottom:8px;color:#5abaff}
+.card-foot{display:flex;justify-content:space-between;align-items:start;gap:8px;padding:12px 2px 3px}.card-title{font-size:14px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}.format{font-size:10px;color:#77c7ff;letter-spacing:1px;margin-top:5px}.dots{border:0;background:transparent;color:#8ea2ba;font-size:20px;padding:0 5px}
+.empty{border:1px dashed #2a405d;background:#0d1726;border-radius:18px;padding:55px 20px;text-align:center}.empty-icon{font-size:45px;color:#55baff}.empty h3{margin:14px 0 7px}.empty p{color:var(--muted);font-size:14px;line-height:1.5;max-width:390px;margin:0 auto 18px}
+dialog{border:1px solid #2b405d;border-radius:20px;background:#0d1726;color:white;padding:0;width:min(760px,calc(100vw - 28px));max-height:90vh;box-shadow:0 30px 100px #000b}
+dialog::backdrop{background:#020611d9;backdrop-filter:blur(7px)}.viewer{height:min(65vh,620px);min-height:330px;background:radial-gradient(ellipse,#1c3553,#08101c 75%);position:relative}.viewer model-viewer{height:100%;width:100%}.modal-head{display:flex;justify-content:space-between;align-items:center;padding:17px 19px;border-bottom:1px solid var(--line)}.modal-head h3{margin:0;font-size:17px}.close{border:0;background:#1b2a40;color:white;border-radius:9px;padding:8px 11px}.modal-actions{padding:14px 18px;display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
+.upload-box{border:1px dashed #3b5a7c;border-radius:14px;padding:22px;text-align:center;background:#101e31;margin:18px}.upload-box input{max-width:100%;color:#aebed0}.upload-box p{color:var(--muted);font-size:12px}
+.note{font-size:11px;color:#8093ab;line-height:1.5;margin-top:20px;text-align:center}
+.toast{position:fixed;left:50%;bottom:25px;transform:translateX(-50%);background:#183451;border:1px solid #32618e;border-radius:12px;padding:12px 16px;color:white;display:none;z-index:10}
+@media(max-width:650px){.app{padding:18px 14px 45px}header{margin-bottom:23px}.hero{grid-template-columns:1fr 1fr;gap:10px}.hero-card,.stat{padding:16px}.hero-card{grid-column:1/-1}.hero h2{font-size:25px}.stat strong{font-size:29px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.thumb{height:190px}.section-head{align-items:center}.search{width:145px}.tools .primary{padding:10px 12px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="brand"><div class="logo">▱</div><div><h1>VAULT</h1><div class="tag">YOUR 3D CARD COLLECTION</div></div></div>
+ <button class="primary" id="addTop">＋ Add card</button>
+</header>
+<section class="hero">
+ <div class="hero-card"><div class="eyebrow">YOUR COLLECTION, IN ONE PLACE</div><h2>Welcome to your Vault.</h2><p>Add card photos from your camera roll or upload 3D models. Keep everything organized in one place.</p></div>
+ <div class="stat"><div class="eyebrow">INVENTORY</div><strong id="count">0</strong><span>3D cards stored on this device</span></div>
+</section>
+<div class="section-head">
+ <div><h2>My inventory</h2><div class="sub" id="subline">Your collection will appear here</div></div>
+ <div class="tools"><input class="search" id="search" placeholder="Search cards…" aria-label="Search cards"><button class="primary" id="addMain">＋</button></div>
+</div>
+<div id="inventory" class="grid"></div>
+<div class="note">VAULT · Select two card photos: front first, back second. Vault detects the card edges, crops away the surrounding background, and maps only the card faces onto a thin 3D GLB.</div>
+</div>
+<input id="fileInput" type="file" accept="image/*,.glb,.gltf,.usdz,model/gltf-binary,model/vnd.usdz+zip" multiple aria-label="Choose card photos or 3D model files" style="position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0">
+<dialog id="detail">
+ <div class="modal-head"><h3 id="detailTitle">Card preview</h3><button class="close" id="closeDetail">Close ✕</button></div>
+ <div class="viewer" id="viewer"></div>
+ <div class="modal-actions"><button class="secondary" id="renameBtn">Rename</button><button class="secondary" id="downloadBtn">Export model</button><button class="secondary" id="deleteBtn">Remove card</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+<script>
+const DB_NAME='vault-card-inventory', STORE='models';
+let db, cards=[], activeId=null, objectUrls=[];
+const $=id=>document.getElementById(id);
+function notify(msg){const t=$('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function allCards(){return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>b.added-a.added));r.onerror=()=>reject(r.error)})}
+function putCard(card){return new Promise((resolve,reject)=>{const r=db.transaction(STORE,'readwrite').objectStore(STORE).put(card);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
+function removeCard(id){return new Promise((resolve,reject)=>{const r=db.transaction(STORE,'readwrite').objectStore(STORE).delete(id);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
+function makeURL(blob){return URL.createObjectURL(blob)}
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function refresh(){cards=await allCards();$('count').textContent=cards.length;$('subline').textContent=cards.length?`${cards.length} model${cards.length===1?'':'s'} in your collection`:'Your collection will appear here';render()}
+function render(){objectUrls.forEach(u=>URL.revokeObjectURL(u));objectUrls=[];const q=$('search').value.toLowerCase();const shown=cards.filter(c=>c.name.toLowerCase().includes(q));const host=$('inventory');host.innerHTML='';
+if(!shown.length){host.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="empty-icon">◇</div><h3>${cards.length?'No matching cards':'Your Vault is empty'}</h3><p>${cards.length?'Try another search.':'Choose front and back photos with all four card edges visible. Vault crops to the card outline and builds a rotatable 3D GLB.'}</p><button class="primary" id="emptyAdd">＋ Add your first card</button></div>`;$('emptyAdd').onclick=()=> $('fileInput').click();return}
+shown.forEach(card=>{const url=makeURL(card.blob);objectUrls.push(url);const el=document.createElement('article');el.className='card';el.innerHTML=`<div class="thumb">${card.kind==='image'?`<img src="${url}" alt="${escapeHTML(card.name)}" style="width:100%;height:100%;object-fit:contain;background:#0b1422">`:card.ext==='glb'||card.ext==='gltf'?`<model-viewer src="${url}" camera-controls auto-rotate rotation-per-second="18deg" interaction-prompt="none" loading="lazy" shadow-intensity="0.7"></model-viewer>`:`<div class="fallback"><b>◇</b>USDZ MODEL<br><small>Tap to open / export</small></div>`}</div><div class="card-foot"><div style="min-width:0"><div class="card-title">${escapeHTML(card.name)}</div><div class="format">${card.ext.toUpperCase()} MODEL</div></div><button class="dots" aria-label="Open card">···</button></div>`;el.querySelector('.thumb').onclick=()=>openDetail(card.id);el.querySelector('.dots').onclick=()=>openDetail(card.id);host.appendChild(el)})}
+async function loadOpenCV(){if(window.cv&&window.cv.Mat)return window.cv;return await new Promise((resolve,reject)=>{let tries=0;const check=()=>{if(window.cv&&window.cv.Mat){resolve(window.cv);return}if(window.cv&&window.cv.then){window.cv.then(resolve).catch(reject);return}if(++tries>160){reject(new Error('Card edge detector did not load'));return}setTimeout(check,250)};check()})}
+function orderCorners(points){const sums=points.map(p=>p.x+p.y),diffs=points.map(p=>p.x-p.y);return [points[sums.indexOf(Math.min(...sums))],points[diffs.indexOf(Math.max(...diffs))],points[sums.indexOf(Math.max(...sums))],points[diffs.indexOf(Math.min(...diffs))]]}
+async function imageToCanvas(file,cv){const bmp=await createImageBitmap(file);const maxSide=1800,scale=Math.min(1,maxSide/Math.max(bmp.width,bmp.height));const srcCanvas=document.createElement('canvas');srcCanvas.width=Math.round(bmp.width*scale);srcCanvas.height=Math.round(bmp.height*scale);srcCanvas.getContext('2d').drawImage(bmp,0,0,srcCanvas.width,srcCanvas.height);bmp.close?.();const src=cv.imread(srcCanvas),gray=new cv.Mat(),blur=new cv.Mat(),edges=new cv.Mat(),contours=new cv.MatVector(),hierarchy=new cv.Mat();cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);cv.Canny(blur,edges,35,110);const kernel=cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(5,5));cv.morphologyEx(edges,edges,cv.MORPH_CLOSE,kernel);cv.findContours(edges,contours,hierarchy,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE);let best=null,bestArea=0;const imageArea=src.cols*src.rows;for(let i=0;i<contours.size();i++){const cnt=contours.get(i),peri=cv.arcLength(cnt,true),approx=new cv.Mat();cv.approxPolyDP(cnt,approx,.025*peri,true);if(approx.rows===4&&cv.isContourConvex(approx)){const area=Math.abs(cv.contourArea(approx));const pts=[];for(let j=0;j<4;j++)pts.push({x:approx.intPtr(j,0)[0],y:approx.intPtr(j,0)[1]});const ordered=orderCorners(pts);const w1=Math.hypot(ordered[1].x-ordered[0].x,ordered[1].y-ordered[0].y),w2=Math.hypot(ordered[2].x-ordered[3].x,ordered[2].y-ordered[3].y),h1=Math.hypot(ordered[3].x-ordered[0].x,ordered[3].y-ordered[0].y),h2=Math.hypot(ordered[2].x-ordered[1].x,ordered[2].y-ordered[1].y),ratio=((w1+w2)/2)/((h1+h2)/2);if(area>imageArea*.08&&area>bestArea&&ratio>.52&&ratio<.88){bestArea=area;best=ordered}}approx.delete();cnt.delete()}if(!best){src.delete();gray.delete();blur.delete();edges.delete();contours.delete();hierarchy.delete();kernel.delete();throw new Error('Could not clearly detect the card edges. Retake the photo with all four card edges visible against a contrasting background.')}const dst=cv.matFromArray(4,1,cv.CV_32FC2,[0,0,1023,0,1023,1433,0,1433]);const from=cv.matFromArray(4,1,cv.CV_32FC2,best.flatMap(p=>[p.x,p.y]));const transform=cv.getPerspectiveTransform(from,dst),warped=new cv.Mat();cv.warpPerspective(src,warped,transform,new cv.Size(1024,1434),cv.INTER_CUBIC,cv.BORDER_REPLICATE);const out=document.createElement('canvas');out.width=1024;out.height=1434;cv.imshow(out,warped);src.delete();gray.delete();blur.delete();edges.delete();contours.delete();hierarchy.delete();kernel.delete();dst.delete();from.delete();transform.delete();warped.delete();return out}
+async function createCardGLB(frontFile,backFile){const cv=await loadOpenCV();const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');const {GLTFExporter}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/exporters/GLTFExporter.js');const frontCanvas=await imageToCanvas(frontFile,cv),backCanvas=await imageToCanvas(backFile,cv);const frontTex=new THREE.CanvasTexture(frontCanvas),backTex=new THREE.CanvasTexture(backCanvas);frontTex.colorSpace=backTex.colorSpace=THREE.SRGBColorSpace;const edge=new THREE.MeshStandardMaterial({color:0xe5e7eb,roughness:.82});const front=new THREE.MeshStandardMaterial({map:frontTex,roughness:.72});const back=new THREE.MeshStandardMaterial({map:backTex,roughness:.72});const geometry=new THREE.BoxGeometry(2.5,3.5,.035);const mesh=new THREE.Mesh(geometry,[edge,edge,edge,edge,front,back]);mesh.name='Trading Card';const scene=new THREE.Scene();scene.add(mesh);return await new Promise((resolve,reject)=>new GLTFExporter().parse(scene,result=>resolve(new Blob([result],{type:'model/gltf-binary'})),reject,{binary:true,onlyVisible:true,embedImages:true}))}
+async function addFiles(files){const images=files.filter(f=>f.type.startsWith('image/')||/\.(jpg|jpeg|png|heic|heif|webp)$/i.test(f.name));const models=files.filter(f=>/\.(glb|gltf|usdz)$/i.test(f.name));if(images.length){if(images.length!==2){notify('Select exactly 2 photos: front first, then back.');return}try{notify('Building your 3D card…');const blob=await createCardGLB(images[0],images[1]);const suggested=images[0].name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');const name=prompt('Name this card:',suggested)||'New Card';await putCard({id:crypto.randomUUID(),name,filename:name.replace(/[^a-z0-9-_ ]/gi,'').trim().replace(/\s+/g,'_')+'.glb',ext:'glb',kind:'model',blob,added:Date.now()});await refresh();notify('3D card created and added to Vault.')}catch(err){console.error(err);alert(err.message||'Could not create the GLB. Try clear JPG or PNG photos with all four card edges visible.');notify('Could not create the GLB from those photos.')}return}for(const file of models){const ext=file.name.split('.').pop().toLowerCase();const name=file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');await putCard({id:crypto.randomUUID(),name,filename:file.name,ext,kind:'model',blob:file,added:Date.now()})}await refresh();if(models.length)notify(`${models.length} model${models.length===1?'':'s'} added to Vault.`)}
+function openDetail(id){activeId=id;const c=cards.find(x=>x.id===id);if(!c)return;$('detailTitle').textContent=c.name;const url=makeURL(c.blob);objectUrls.push(url);$('viewer').innerHTML=c.kind==='image'?`<img src="${url}" alt="${escapeHTML(c.name)}" style="width:100%;height:100%;object-fit:contain">`:c.ext==='glb'||c.ext==='gltf'?`<model-viewer src="${url}" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" interaction-prompt="auto"></model-viewer>`:`<div class="fallback"><b>◇</b><p>USDZ model saved in your inventory.</p><p>On iPhone or iPad, export it and open it in Files for Apple's 3D Quick Look preview.</p></div>`;$('detail').showModal()}
+function active(){return cards.find(x=>x.id===activeId)}
+$('addTop').onclick=$('addMain').onclick=()=>$('fileInput').click();
+const handleFileSelection=async e=>{const selected=Array.from(e.target.files||[]);if(!selected.length){notify('No files were received. Please try selecting the photos again.');return}notify(`${selected.length} file${selected.length===1?'':'s'} selected.`);try{await addFiles(selected)}catch(err){console.error(err);alert(err.message||'Vault could not read those files. Please try again.')}finally{e.target.value=''}};
+$('fileInput').addEventListener('change',handleFileSelection);
+$('fileInput').addEventListener('input',handleFileSelection);
+$('search').oninput=render;
+$('closeDetail').onclick=()=>$('detail').close();
+$('detail').onclick=e=>{if(e.target===$('detail'))$('detail').close()};
+$('renameBtn').onclick=async()=>{const c=active();if(!c)return;const name=prompt('Enter a name for this card:',c.name);if(name&&name.trim()){c.name=name.trim();await putCard(c);await refresh();$('detailTitle').textContent=c.name;notify('Card renamed.')}};
+$('deleteBtn').onclick=async()=>{const c=active();if(!c)return;if(confirm(`Remove "${c.name}" from your Vault?`)){await removeCard(c.id);$('detail').close();await refresh();notify('Card removed.')}};
+$('downloadBtn').onclick=()=>{const c=active();if(!c)return;const url=makeURL(c.blob);const a=document.createElement('a');a.href=url;a.download=c.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)};
+(async()=>{try{db=await openDB();await refresh()}catch(e){notify('Local storage is unavailable in this browser.')}})();
+</script>
+</body>
+</html>
